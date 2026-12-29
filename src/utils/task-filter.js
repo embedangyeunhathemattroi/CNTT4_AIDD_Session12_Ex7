@@ -1,6 +1,7 @@
 // Đọc và kiểm tham số tìm kiếm, lọc cho GET /tasks.
 const { parseId, parseFlag } = require('./input');
 const { isValidDate } = require('./date');
+const { foldText } = require('./text');
 
 const ALLOWED_PARAMS = new Set(['q', 'done', 'assignee_id', 'due_from', 'due_to']);
 
@@ -62,4 +63,21 @@ function parseTaskFilter(query) {
   };
 }
 
-module.exports = { parseTaskFilter };
+function filterTasks(tasks, filter) {
+  const needle = foldText(filter.q);
+  const hasDueFilter = filter.dueFrom !== null || filter.dueTo !== null;
+
+  return tasks.filter(task => {
+    if (needle !== '' && !foldText(task.title).includes(needle)) return false;
+    if (filter.done !== null && task.done !== filter.done) return false;
+    if (filter.assigneeId !== null && task.assignee_id !== filter.assigneeId) return false;
+    if (hasDueFilter) {
+      if (task.due_date === null) return false;
+      if (filter.dueFrom !== null && task.due_date < filter.dueFrom) return false;
+      if (filter.dueTo !== null && task.due_date > filter.dueTo) return false;
+    }
+    return true;
+  });
+}
+
+module.exports = { parseTaskFilter, filterTasks };
